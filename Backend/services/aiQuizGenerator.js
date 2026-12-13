@@ -1,3 +1,4 @@
+import { LETTERS } from "../utils/optionLetters.js";
 import { GoogleGenAI } from "@google/genai"
 import { embeddingQuery } from "../utils/embeddings.js";
 import { retreiveTopKChunks } from "./retreiveTopChunks.js";
@@ -16,7 +17,7 @@ const questionsSchema = {
         },
         description: "Exactly 4 distinct answer choices"
       },
-      correctAnswer: { type: "string", description: "Must match one of the strings in the options array verbatim." }
+      correctAnswer: { type: "string", enum: LETTERS, description: "Option letter A, B, C or D in array order (A is first)." }
     },
     required: ["question", "options", "correctAnswer"],
   }

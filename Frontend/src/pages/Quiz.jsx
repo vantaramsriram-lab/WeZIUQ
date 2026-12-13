@@ -318,14 +318,13 @@ const Quiz = () => {
 
               {question.options.map((option, index) => {
 
-                const selected = answers[question._id] === option;
-
                 const letter = String.fromCharCode(65 + index);
+                const selected = answers[question._id] === letter;
 
                 return (
                   <button
                     key={index}
-                    onClick={() => handleAnswer(question._id, option)}
+                    onClick={() => handleAnswer(question._id, letter)}
                     className={`
                       w-full flex items-center gap-4
                       text-left px-4 py-4

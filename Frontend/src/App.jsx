@@ -1,12 +1,11 @@
-import { useState } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Route, Routes } from 'react-router-dom'
+import LandingPage from './pages/LandingPage'
 import Auth from './pages/Auth'
 import UserLayout from './components/UserLayout'
 import Welcome from './pages/Welcome'
 import ClubQuizzes from './pages/ClubQuizzes'
 import Quiz from './pages/Quiz'
 import QuizCompleted from './pages/QuizCompleted'
-import AdminLayout from './components/QuizAdminLayout'
 import AdminDashboard from './pages/AdminDashboard'
 import AdminUsers from './pages/AdminUsers'
 import AdminQuestions from './pages/AdminQuestions'
@@ -19,7 +18,7 @@ function App() {
   return (
     <AuthProvider>
       <Routes>
-        <Route path='/' element={<Navigate to="/auth" replace />} />
+        <Route path='/' element={<LandingPage />} />
         <Route path='/auth' element={<Auth />} />
         <Route path='/user' element={<UserLayout />}>
           <Route index element={<Welcome />} />

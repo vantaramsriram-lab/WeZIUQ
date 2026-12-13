@@ -281,7 +281,7 @@ const AdminQuestions = () => {
                   if (!option.trim()) return null;
 
                   return (
-                    <option key={index} value={option}>
+                    <option key={index} value={String.fromCharCode(65 + index)}>
                       Option {String.fromCharCode(65 + index)}: {option}
                     </option>
                   );
@@ -375,7 +375,7 @@ const AdminQuestions = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 ml-11">
                 {question.options.map((option, optionIndex) => {
                   const isCorrect =
-                    option === question.correctAnswer;
+                    String.fromCharCode(65 + optionIndex) === question.correctAnswer;
 
                   return (
                     <div
