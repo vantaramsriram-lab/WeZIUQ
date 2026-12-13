@@ -1,3 +1,4 @@
+import { LETTERS } from "../utils/optionLetters.js";
 import mongoose from "mongoose";
 const quizAttemptSchema = new mongoose.Schema({
   userId: {
@@ -16,7 +17,8 @@ const quizAttemptSchema = new mongoose.Schema({
       type: mongoose.Schema.Types.ObjectId,
       ref: "Question"
     },
-    selectedAnswer: String,
+    usesLetters: Boolean,
+    selectedAnswer: { type: String, enum: LETTERS, required: true },
     isCorrect: Boolean
   }],
   score: {

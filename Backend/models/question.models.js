@@ -1,3 +1,4 @@
+import { LETTERS } from "../utils/optionLetters.js";
 import mongoose from "mongoose";
 
 const questionSchema = new mongoose.Schema({
@@ -24,7 +25,9 @@ const questionSchema = new mongoose.Schema({
     }
   },
 
+  usesLetters: Boolean,
   correctAnswer: {
+    enum: LETTERS,
     type: String,
     required: [true, "Correct answer is required"]
   }

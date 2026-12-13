@@ -1,10 +1,16 @@
+import { LETTERS, optionLetter } from "../utils/optionLetters.js";
+import { QuizAttempt } from "../models/quizAttempt.models.js";
 import { Question } from "../models/question.models.js";
 import { Chunk } from "../models/chunks.models.js";
 import { aiGeneratedQuestions, generatingQuestionsPdf } from "../services/aiQuizGenerator.js";
 const getQuestions = async (req, res) => {
   try {
     const { quizId } = req.params;
-    const questions = await Question.find({ quizId });
+    const questions = await Question.find({ quizId }).lean();
+    for (const q of questions) {
+      q.correctAnswer = optionLetter(q.options, q.correctAnswer, q.usesLetters);
+      delete q.usesLetters;
+    }
     if (questions.length === 0) {
       return res.status(404).json({
         message: "Questions Not Found. Add Questions"
@@ -29,18 +35,19 @@ const addQuestion = async (req, res) => {
     if (!Array.isArray(options)) {
       return res.status(400).json({ message: "Options must be an array" });
     }
-    if (options.length !== 4) {
+    if (!Array.isArray(options) || options.length !== 4) {
       return res.status(400).json({ message: 'Exactly 4 options are required' });
     }
 
-    if (!options.includes(correctAnswer)) {
-      return res.status(400).json({ message: 'Correct answer must be one of the options' });
+    if (!LETTERS.includes(correctAnswer)) {
+      return res.status(400).json({ message: 'Correct answer must be A, B, C or D' });
     }
     const newQuestion = await Question.create(
       {
         quizId,
         question,
         options,
+        usesLetters: true,
         correctAnswer
       }
     )
@@ -63,16 +70,21 @@ const updateQuestion = async (req, res) => {
       return res.status(400).json({ message: 'All fields are required' });
     }
 
-    if (options.length !== 4) {
+    if (!Array.isArray(options) || options.length !== 4) {
       return res.status(400).json({ message: 'Exactly 4 options are required' });
     }
 
-    if (!options.includes(correctAnswer)) {
-      return res.status(400).json({ message: 'Correct answer must be one of the options' });
+    if (!LETTERS.includes(correctAnswer)) {
+      return res.status(400).json({ message: 'Correct answer must be A, B, C or D' });
     }
     const questionId = req.params.questionId
+    const previous = await Question.findOne({ quizId, _id: questionId }).select("options").lean();
+    if (previous && previous.options.some((text, i) => text !== options[i]) &&
+        await QuizAttempt.exists({ quizId })) {
+      return res.status(409).json({ message: "Options cannot change after attempts have started" });
+    }
     let updatedQuestion = await Question.findOneAndUpdate({ quizId, _id: questionId }, {
-      question, options, correctAnswer
+      question, options, correctAnswer, usesLetters: true
     }, { new: true, runValidators: true });
     if (!updatedQuestion) {
       return res.status(404).json({
@@ -124,6 +136,7 @@ const generateQuestions = async (req, res) => {
       quizId,
       question: q.question,
       options: q.options,
+      usesLetters: true,
       correctAnswer: q.correctAnswer
     })
     )

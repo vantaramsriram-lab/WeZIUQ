@@ -1,19 +1,32 @@
+import { LETTERS, optionLetter } from "../utils/optionLetters.js";
 import { Question } from "../models/question.models.js";
 import { Quiz } from "../models/quiz.models.js";
 import { QuizAttempt } from "../models/quizAttempt.models.js";
 
-// calculating the score 
+function normalizeAnswers(attempt, questions) {
+  const byId = new Map(questions.map(q => [String(q._id), q.options]));
+  for (const answer of attempt.answers) {
+    if (answer.usesLetters) continue;
+    const letter = optionLetter(byId.get(String(answer.questionId)), answer.selectedAnswer);
+    if (letter) {
+      answer.selectedAnswer = letter;
+      answer.usesLetters = true;
+    }
+  }
+}
+
 
 const calculateScore = async (attempt) => {
 
-  const questions = await Question.find({ quizId: attempt.quizId }).select("_id correctAnswer");
+  const questions = await Question.find({ quizId: attempt.quizId }).select("_id options correctAnswer usesLetters");
 
+  normalizeAnswers(attempt, questions);
   const correctAnswers = new Map();
 
   for (const question of questions) {
     correctAnswers.set(
       question._id.toString(),
-      question.correctAnswer
+      optionLetter(question.options, question.correctAnswer, question.usesLetters)
     )
   }
 
@@ -21,7 +34,7 @@ const calculateScore = async (attempt) => {
 
   for (const answer of attempt.answers) {
     const correctAnswer = correctAnswers.get(answer.questionId.toString());
-    if (answer.selectedAnswer === correctAnswer) {
+    if (answer.usesLetters && correctAnswer && answer.selectedAnswer === correctAnswer) {
       score++;
     }
   }
@@ -74,16 +87,17 @@ const startQuiz = async (req, res) => {
         existingAttempt.totalQuestions = totalQuestions;
         existingAttempt.timeTaken = maxTime;
         existingAttempt.status = "submitted"
-        await existingAttempt.save();
+        await existingAttempt.save({ validateModifiedOnly: true });
         return res.status(403).json({
           message: "Time limit Exceeded, Quiz submitted automatically"
         })
       }
 
+      normalizeAnswers(existingAttempt, questions);
       return res.json({
         questions,
         attempt: {
-          answers: existingAttempt.answers,
+          answers: existingAttempt.answers.filter(a => a.usesLetters),
           startedAt: existingAttempt.startedAt,
           id: existingAttempt._id
         },
@@ -119,13 +133,22 @@ const saveAnswer = async (req, res) => {
   try {
     const { questionId, selectedAnswer } = req.body
     const { attemptId } = req.params;
-    const attempt = await QuizAttempt.findById(attemptId);
-    const duration = attempt.duration;
+    if (!LETTERS.includes(selectedAnswer) || typeof questionId !== "string" || !/^[a-f\d]{24}$/i.test(questionId)) {
+      return res.status(400).json({ message: "Provide a question ID and an option A, B, C or D" });
+    }
+    const [attempt, question] = await Promise.all([
+      QuizAttempt.findOne({ _id: attemptId, userId: req.user._id }).select("quizId duration startedAt status").lean(),
+      Question.findById(questionId).select("quizId").lean()
+    ]);
     if (!attempt) {
       return res.status(404).json(
         { message: "Attempt not found", }
       );
     }
+    if (!question || String(question.quizId) !== String(attempt.quizId)) {
+      return res.status(400).json({ message: "Question does not belong to this quiz" });
+    }
+    const duration = attempt.duration;
     if (attempt.status !== "in-progress") {
       return res.status(403).json({
         message: "Quiz Already Submitted"
@@ -145,11 +168,11 @@ const saveAnswer = async (req, res) => {
       status: "in-progress"
     }
 
-    let result = await QuizAttempt.updateOne({ ...filter, "answers.questionId": questionId }, { $set: { "answers.$.selectedAnswer": selectedAnswer } });
+    let result = await QuizAttempt.updateOne({ ...filter, "answers.questionId": questionId }, { $set: { "answers.$.selectedAnswer": selectedAnswer, "answers.$.usesLetters": true } });
     if (result.matchedCount === 0) {
       result = await QuizAttempt.updateOne(
         { ...filter, "answers.questionId": { $ne: questionId } },
-        { $push: { answers: { questionId, selectedAnswer } } }
+        { $push: { answers: { questionId, selectedAnswer, usesLetters: true } } }
       );
     }
     if (result.matchedCount === 0) {
@@ -186,7 +209,7 @@ const submitQuiz = async (req, res) => {
     attempt.totalQuestions = totalQuestions
     attempt.status = "submitted"
     attempt.timeTaken = elapsed
-    await attempt.save();
+    await attempt.save({ validateModifiedOnly: true });
     return res.status(201).json({
       message: "Quiz Attempted Succeessfully"
     })
