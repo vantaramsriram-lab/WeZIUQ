@@ -1,4 +1,6 @@
 import { Question } from "../models/question.models.js";
+import { Chunk } from "../models/chunks.models.js";
+import { aiGeneratedQuestions, generatingQuestionsPdf } from "../services/aiQuizGenerator.js";
 const getQuestions = async (req, res) => {
   try {
     const { quizId } = req.params;
@@ -53,7 +55,6 @@ const addQuestion = async (req, res) => {
   }
 }
 
-
 const updateQuestion = async (req, res) => {
   try {
     const { question, options, correctAnswer } = req.body;
@@ -106,5 +107,37 @@ const deleteQuestion = async (req, res) => {
   }
 }
 
+const generateQuestions = async (req, res) => {
+  const { quizId } = req.params;
+  try {
+    const { count, difficulty, topic, usePdf } = req.body || {};
+    if (!topic && !req.file) {
+      return res.status(400).json({ message: 'Topic is not given' })
+    }
+    let generatedQuestions;
+    if (!usePdf) {
+      generatedQuestions = await aiGeneratedQuestions({ count, difficulty, topic });
+    } else {
+      generatedQuestions = await generatingQuestionsPdf({ quizId, count, difficulty, topic })
+    }
+    const questionDocs = generatedQuestions.map((q) => ({
+      quizId,
+      question: q.question,
+      options: q.options,
+      correctAnswer: q.correctAnswer
+    })
+    )
+    await Question.insertMany(questionDocs)
+    await Chunk.deleteMany({ quizId })
+    return res.status(200).json({
+      message: "Questions Added Successfully"
+    })
+  } catch (err) {
+    await Chunk.deleteMany({ quizId })
+    console.log(err.message)
+    return res.status(400).json({ message: `Failed in generating questions` })
+  }
+}
 
-export { addQuestion, getQuestions, updateQuestion, deleteQuestion }
+
+export { addQuestion, getQuestions, updateQuestion, deleteQuestion, generateQuestions }

@@ -35,5 +35,4 @@ const questionSchema = new mongoose.Schema({
 questionSchema.index({
   quizId: 1,
 })
-
 export const Question = mongoose.model("Question", questionSchema);

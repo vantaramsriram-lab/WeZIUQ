@@ -7,9 +7,10 @@ import questionRouter from "./routes/questions.routes.js"
 import quizAttemptRouter from "./routes/quizAttempt.routes.js"
 import adminRouter from "./routes/admin.routes.js"
 import userRouter from "./routes/user.routes.js"
+import uploadRouter from "./routes/uploads.routes.js"
 const app = express();
 app.use(cors({
-  origin: "https://we-ziuq.vercel.app",
+  origin: ["https://we-ziuq.vercel.app", "http://localhost:5173"],
   credentials: true
 }))
 configDotenv()
@@ -19,8 +20,9 @@ connectDB()
 app.use("/api/auth", authRouter)
 app.use("/api/user", userRouter)
 app.use("/api/questions", questionRouter)
+app.use("/api/upload", uploadRouter);
 app.use("/api/attempt", quizAttemptRouter);
-app.use("/api/admin", adminRouter)
+app.use("/api/admin", adminRouter);
 //HealthCheck
 app.get("/api/health", (req, res) => {
   res.send("Health Check ! Server is Running")

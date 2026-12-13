@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import api from "../../services/api.js";
+import AiGeneratorWidget from "../components/AiGeneratorWidget.jsx";
 import { useOutletContext } from "react-router-dom";
 const emptyForm = {
   question: "",
@@ -430,6 +431,12 @@ const AdminQuestions = () => {
           ))}
         </div>
       )}
+      <AiGeneratorWidget
+        quizId={quizId}
+        ingestEndpoint={`/upload/${quizId}/ingest-pdf`}
+        generateEndpoint={`/questions/${quizId}/generateQuestions`}
+        onQuestionsAdded={fetchQuestions}
+      />
     </div>
   );
 };
